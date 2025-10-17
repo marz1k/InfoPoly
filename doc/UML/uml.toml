@@ -1,0 +1,243 @@
+@startuml
+' Classes principales du jeu
+class Player {
+    - name: String
+    - position: int
+    - money: int
+    - turnInPrison: int
+    - influence: int
+    - rate: int
+    - hasRepeatedYear: boolean
+    - hasCompletedRedoingYear: boolean
+    - semestre: int
+    - properties: List<PropertySquare>
+    - influenceThreshold: int
+    - isPlaying: boolean
+    + move(int)
+    + addMoney(int)
+    + spendMoney(int): boolean
+    + addInfluence(int)
+    + addProperty(PropertySquare)
+    + removeProperty(PropertySquare)
+    + canAffordInfluence(int): boolean
+    + isImprisoned(): boolean
+    + goToPrison()
+    + purgeSentence()
+    + calculateInfluenceRate(): int
+    + validSemester()
+    + repeatYear(): boolean
+    + isEliminate(): boolean
+    + attemptToPassRedoing(): boolean
+    + forceRepeatYear()
+    + forceElimination()
+    + showSemesterProgression(): String
+    + applySquareEffects(Square)
+}
+
+class Game {
+    - players: List<Player>
+    - board: Board
+    - display: GameDisplay
+    - logic: GameLogic
+    - isRunning: boolean
+    + displayBoard(List<Player>)
+    + playTurn(List<Player>)
+    + start()
+    - showPropertyPurchaseMenu(Player, List<Player>)
+    - showComponentPurchaseMenu(Player)
+    - showPartPurchaseMenu(Player, PropertySquare)
+    - handleForeignPropertySelection(ArrayList<PropertySquare>, int): int
+    - handlePropertySelection(Player, int): int
+    - cleanup()
+}
+
+class GameLogic {
+    - dices: TwoDices
+    + playTurn(List<Player>, GameDisplay)
+    + collectIncome(Player)
+    + setNextDiceRoll(int)
+    + shouldEndGame(List<Player>): boolean
+    + hasWinner(List<Player>): boolean
+    + getWinner(List<Player>): Player
+    - movePlayer(List<Player>, int, GameDisplay)
+    - checkStartBonus(Player, int, int): boolean
+    - getSquare(int): Square
+}
+
+class GameDisplay {
+    - terminal: Terminal
+    - board: Board
+    + displayBoard(List<Player>)
+    + cleanup()
+    + smartSleep(int)
+    + showMessage(String)
+    + showKeybinds(String[])
+    + diceAnimation(int, int)
+    + drawChanceCard(ChanceCard)
+    + showVictoryAnimation(Player)
+    + clearInputBuffer()
+}
+
+class GameMenu {
+    + showMainMenu()
+    + createPlayers(): List<Player>
+}
+
+class Board {
+    - squares: ArrayList<Square>
+    + BoardGeneration()
+    + getPrisonSquarePosition(): int
+    + getSquare(int): Square
+}
+
+class Main {
+    + main(String[] args)
+}
+
+' Interface et classes liées aux cases
+interface Square {
+    + getName(): String
+}
+
+class PropertySquare {
+    - isBuyable: boolean
+    - room: Room
+    + buyLogic(Player)
+    + toStringMenu(): String
+    + toStringForeigner(): String
+}
+
+class LuckySquare {
+    - name: String
+}
+
+class PrisonSquare {
+    - name: String
+}
+
+class OfficerSquare {
+    - name: String
+}
+
+class HallSquare {
+    - name: String
+}
+
+class ParkSquare {
+    - name: String
+}
+
+' Enums
+enum Room {
+    AMPHI_1, AMPHI_2, TOILETTES, SALLE_COM, ...
+    - position: int
+    - name: String
+    - price: int
+    - group: Group
+    - owner: Player
+    - PC: Map<Part, Boolean>
+    + buyPart(Part)
+    + getValidParts(): int
+    + isPartBought(Part): boolean
+    + isPCComplete(): boolean
+    + getRent(): int
+    + getAdditionInfluence(): int
+    + getAdditionMoney(): int
+    + isOwned(): boolean
+}
+
+enum Group {
+    BRONZE, SILVER, GOLD, PLATINUM, DIAMOND, RUBY, SAPPHIRE, EMERALD
+    - color: ANSI
+}
+
+enum Part {
+    GPU, CPU, RAM, STORAGE, MOTHERBOARD
+    - price: int
+    - label: String
+}
+
+' Interface et classes liées aux dés
+interface Dice {
+    + roll(): int
+}
+
+class SimpleDice {
+    - random: Random
+}
+
+class TwoDices {
+    - firstDice: SimpleDice
+    - secondDice: SimpleDice
+    - cheatValue: int
+    + rollTwoDices(): ArrayList<Integer>
+    + setNextRoll(int)
+}
+
+' Classes liées aux cartes
+class ChanceCard {
+    + id: int
+    + moneyValue: int
+    + influenceValue: int
+    + text: String
+    + getMoney(): int
+    + getInfluence(): int
+}
+
+class CardLoader {
+    - csvResource: String
+    + loadCards(): List<ChanceCard>
+}
+
+class CardPicker {
+    - cards: List<ChanceCard>
+    - random: Random
+    + pickCard(): ChanceCard
+}
+
+' Classe des codes de triche
+class CheatCode {
+    - player: Player
+    + forceRepeatYear()
+    + eliminatePlayer()
+}
+
+' Relations d'héritage
+PropertySquare --|> Square
+LuckySquare --|> Square
+PrisonSquare --|> Square
+OfficerSquare --|> Square
+HallSquare --|> Square
+ParkSquare --|> Square
+
+SimpleDice --|> Dice
+TwoDices --|> Dice
+
+' Relations de composition et agrégation
+Game *-- Board
+Game *-- GameDisplay
+Game *-- GameLogic
+Game o-- Player
+
+Board *-- Square
+
+GameLogic *-- TwoDices
+TwoDices *-- SimpleDice
+
+PropertySquare *-- Room
+Room -- Group
+Room -- Part
+Room -- Player
+
+Player o-- PropertySquare
+
+CardPicker *-- CardLoader
+CardLoader -- ChanceCard
+CardPicker -- ChanceCard
+
+CheatCode -- Player
+
+Main -- GameMenu
+GameMenu -- Game
+
+@enduml
